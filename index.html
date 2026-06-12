@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>回声 · 双人解谜</title>
+<meta name="description" content="一个需要两个人才能玩的解谜游戏。你们看到的世界不一样——说出来，才能解开。">
+<style>
+:root{
+  --bg:#0d1b1e; --bg2:#12262b; --card:#16313a; --card2:#1b3c47;
+  --m:#8fb98a; --m-dim:#5d7d59;     /* 山 */
+  --s:#6fb7d9; --s-dim:#46798f;     /* 海 */
+  --ink:#e9f0ee; --ink-dim:#9db4b0; --ink-faint:#5f7a76;
+  --gold:#dcc385; --bad:#d97a6c; --good:#7fc99a;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.75}
+.serif{font-family:"Noto Serif SC","Songti SC","SimSun",serif}
+#app{max-width:540px;margin:0 auto;padding:20px 18px 60px;min-height:100vh}
+.center{text-align:center}
+
+/* role select */
+.rs-head{text-align:center;padding:40px 0 8px}
+.rs-head .logo{font-size:44px;letter-spacing:10px;font-weight:700;color:var(--gold)}
+.rs-head .sub{color:var(--ink-dim);margin-top:12px;font-size:14.5px}
+.rs-poem{text-align:center;color:var(--ink-faint);font-size:13px;margin:14px 0 30px;font-style:italic;line-height:2}
+.roles{display:flex;gap:14px;margin-bottom:18px}
+.role{flex:1;border-radius:18px;padding:26px 10px;text-align:center;cursor:pointer;border:1.5px solid transparent;transition:transform .12s}
+.role:active{transform:scale(.96)}
+.role.m{background:linear-gradient(160deg,#1d3325,#142019);border-color:#2f5036}
+.role.s{background:linear-gradient(160deg,#15303f,#101c26);border-color:#2a5266}
+.role .r-emo{font-size:40px}
+.role .r-nm{font-size:24px;font-weight:700;letter-spacing:6px;margin:8px 0 4px}
+.role.m .r-nm{color:var(--m)} .role.s .r-nm{color:var(--s)}
+.role .r-d{font-size:12.5px;color:var(--ink-faint)}
+.howto{background:var(--bg2);border-radius:var(--radius);padding:16px 18px;font-size:14px;color:var(--ink-dim);margin-bottom:14px}
+.howto b{color:var(--ink)}
+.howto li{margin-left:18px;margin-top:4px}
+
+/* home */
+.top-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;color:var(--ink-faint);font-size:13px}
+.top-nav .back{cursor:pointer;padding:6px 10px 6px 0;color:var(--ink-dim)}
+.rolebadge{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:30px;font-size:13.5px;letter-spacing:2px}
+.rolebadge.m{background:#1d3325;color:var(--m)} .rolebadge.s{background:#15303f;color:var(--s)}
+.lv-list{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.lv-chip{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid #24454f;
+  border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:transform .12s}
+.lv-chip:active{transform:scale(.98)}
+.lv-chip.locked{opacity:.4;cursor:default}
+.lv-chip .no{width:30px;height:30px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink-dim);flex-shrink:0}
+.lv-chip.done .no{background:var(--gold);color:#241d07;font-weight:700}
+.lv-chip .t{flex:1}
+.lv-chip .t .name{font-size:15.5px}
+.lv-chip .t .d{font-size:12px;color:var(--ink-faint)}
+.btn{display:block;width:100%;border:none;border-radius:var(--radius);padding:15px;font-size:16px;font-weight:600;
+  cursor:pointer;margin-top:12px;background:var(--gold);color:#241d07;letter-spacing:2px;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;border:1px solid #2c4f57;color:var(--ink-dim);font-weight:400}
+
+/* level */
+.lv-tag{font-size:12px;letter-spacing:2px;color:var(--ink-faint);margin-bottom:6px}
+.lv-title{font-size:24px;font-weight:700;margin-bottom:6px}
+.lv-sub{font-size:13.5px;color:var(--ink-dim);margin-bottom:16px}
+.cluebox{border-radius:var(--radius);padding:18px;margin-bottom:16px;font-size:15.5px}
+.cluebox.m{background:linear-gradient(160deg,#1c3023,#152419);border:1px solid #2f5036}
+.cluebox.s{background:linear-gradient(160deg,#15303f,#11202b);border:1px solid #2a5266}
+.cluebox .c-tag{font-size:12px;letter-spacing:2px;margin-bottom:10px}
+.cluebox.m .c-tag{color:var(--m)} .cluebox.s .c-tag{color:var(--s)}
+.cluebox table{border-collapse:collapse;margin:6px auto}
+.cluebox td{border:1px solid #38555e;padding:7px 16px;text-align:center;font-size:17px}
+.warn{background:#2b2317;border:1px solid #4d3f22;border-radius:10px;padding:10px 14px;font-size:13px;color:#cdb377;margin-bottom:16px}
+.q{font-size:16px;font-weight:600;margin:6px 2px 12px}
+.ans-row{display:flex;gap:10px}
+.ans-row input{flex:1;background:var(--bg2);border:1.5px solid #2c4f57;border-radius:12px;padding:13px 16px;
+  font-size:16px;color:var(--ink);outline:none;min-width:0}
+.ans-row input:focus{border-color:var(--gold)}
+.ans-row button{background:var(--gold);border:none;border-radius:12px;padding:0 22px;font-size:15px;font-weight:600;color:#241d07;cursor:pointer}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.wrong-hint{color:var(--bad);font-size:13.5px;margin-top:8px;min-height:20px}
+
+/* success */
+.succ{margin-top:22px;animation:rise .45s ease}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.succ-head{text-align:center;font-size:20px;font-weight:700;color:var(--good);margin-bottom:14px}
+.passcode{background:#2b2317;border:1.5px dashed var(--gold);border-radius:14px;padding:16px;text-align:center;margin-bottom:14px}
+.passcode .p-lab{font-size:13px;color:#cdb377;margin-bottom:6px}
+.passcode .p-word{font-size:30px;letter-spacing:10px;color:var(--gold);font-weight:700}
+.echo-card{background:linear-gradient(150deg,#1f3a3a,#142426);border:1px solid #3a6258;border-radius:16px;
+  padding:24px 20px;text-align:center;margin-bottom:8px}
+.echo-card .e-tag{font-size:11.5px;letter-spacing:3px;color:var(--ink-faint);margin-bottom:10px}
+.echo-card .e-nm{font-size:21px;color:var(--gold);letter-spacing:4px;margin-bottom:12px;font-weight:700}
+.echo-card .e-q{font-size:15.5px;color:#d9e6e1;line-height:2}
+
+/* svg & grid visuals */
+.visual{background:var(--bg2);border-radius:12px;padding:12px;margin-top:10px;text-align:center}
+.visual svg{max-width:100%;height:auto}
+.poem-line{display:flex;align-items:center;gap:10px;background:#102227;border:1px solid #24454f;
+  border-radius:10px;padding:10px 14px;margin-top:8px;font-size:15.5px}
+.poem-line .pl-no{font-size:12px;color:var(--ink-faint);flex-shrink:0;width:34px}
+.story{font-size:15px;color:#d3dfdb;line-height:1.95}
+
+/* final */
+.final-head{text-align:center;padding:30px 0 4px}
+.final-head .emo{font-size:46px}
+.final-head h2{font-size:26px;margin:10px 0 2px}
+.final-head .d{color:var(--ink-dim);font-size:14px}
+.gallery{display:flex;flex-direction:column;gap:10px;margin:22px 0 10px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2c4f57;color:#fff;
+  padding:10px 22px;border-radius:30px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.toast.show{opacity:1}
+.foot{text-align:center;color:var(--ink-faint);font-size:11.5px;margin-top:40px;letter-spacing:1px}
+.dots{display:flex;gap:6px;justify-content:center;margin:0 0 16px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#24454f}
+.dots i.on{background:var(--gold)}
+.dots i.cur{background:var(--ink-dim);outline:2px solid #ffffff22}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ state ============ */
+const SK='echoduo_v1';
+let S=load();
+function load(){ try{ return JSON.parse(localStorage.getItem(SK))||{role:null,done:{m:[],s:[]}} }catch(e){ return {role:null,done:{m:[],s:[]}} } }
+function save(){ localStorage.setItem(SK,JSON.stringify(S)) }
+const $=s=>document.querySelector(s);
+const app=document.getElementById('app');
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1900) }
+const URL_SELF='https://huuduch517-dev.github.io/echo-duo/';
+const ROLE={m:{nm:'山',emo:'⛰️',other:'海'},s:{nm:'海',emo:'🌊',other:'山'}};
+
+/* answers lightly obfuscated (base64 of encodeURIComponent) to avoid casual spoilers */
+function enc(x){ return btoa(encodeURIComponent(x)) }
+function norm(x){ return (x||'').trim().toLowerCase().replace(/[\s,，。.!！'"「」]/g,'') }
+function hit(input, encList){ const v=enc(norm(input)); return encList.includes(v) }
+
+/* ============ levels ============
+each level: {id,title,sub, m:{...}, s:{...}, card:{nm,quote}}
+side def: {clue: html, q, ans:[enc...], wrongHint, pass: word-to-show-after-success (or null), needPassFrom: bool}
+*/
+const LEVELS=[
+{
+ id:'cipher', title:'频率', sub:'热身 · 两人各有一半钥匙',
+ card:{nm:'频率',quote:'语言是一套约定——你有符号，我有顺序。意义不在你那里，也不在我这里，只在交换之后出现。'},
+ m:{
+  clue:`<div class="c-tag">⛰️ 只有你能看到 · 密码本</div>
+   你手里有一本古老的密码本，记录着符号与数字的对应：
+   <table><tr><td>☀</td><td>☾</td><td>✦</td><td>❂</td><td>✿</td></tr>
+   <tr><td>7</td><td>3</td><td>9</td><td>1</td><td>5</td></tr></table>
+   <div style="font-size:13.5px;color:var(--ink-faint)">但你不知道石门上刻了什么。问问海。</div>`,
+  q:'石门密码（4位数字）：', ans:[enc('9753')], wrongHint:'再和对方核对一遍符号的顺序与对应。'
+ },
+ s:{
+  clue:`<div class="c-tag">🌊 只有你能看到 · 石门</div>
+   海底有一扇石门，门上刻着四个符号，从左到右依次是：
+   <div style="font-size:30px;letter-spacing:18px;text-align:center;padding:12px 0">✦ ☀ ✿ ☾</div>
+   <div style="font-size:13.5px;color:var(--ink-faint)">符号是什么意思？你不知道。山有一本密码本。</div>`,
+  q:'石门密码（4位数字）：', ans:[enc('9753')], wrongHint:'把四个符号按顺序念给山听，让他逐个翻译。'
+ }
+},
+{
+ id:'shape', title:'灯塔', sub:'山描述 · 海辨认',
+ card:{nm:'灯塔',quote:'试着向别人描述一样东西，你才发现自己从未真正看清它。表达，是理解的第一面镜子。'},
+ m:{
+  clue:`<div class="c-tag">⛰️ 只有你能看到 · 真正的灯塔徽记</div>
+   四座灯塔只有一座是真的。<b>把下面这枚徽记描述给海听</b>——每一个细节都重要：
+   <div class="visual">${shapeSVG('target')}</div>`,
+  q:'海认出灯塔后，屏幕上会出现一个密语。输入密语：', ans:[enc('灯塔')], wrongHint:'等海选对图案，密语会显示在 Ta 的屏幕上。',
+  needPass:true
+ },
+ s:{
+  clue:`<div class="c-tag">🌊 只有你能看到 · 四座灯塔</div>
+   只有一座灯塔的徽记是真的，<b>山知道它长什么样</b>。听 Ta 描述，选出编号：
+   <div class="visual">${shapeSVG('options')}</div>`,
+  q:'真灯塔的编号（1-4）：', ans:[enc('3')], wrongHint:'问得再细一点：三角朝哪边？小方块在哪个角？里面有没有圆点？',
+  pass:'灯塔'
+ }
+},
+{
+ id:'rashomon', title:'罗生门', sub:'同一件事 · 两个版本',
+ card:{nm:'罗生门',quote:'没有人说谎，但每个人都只有一半真相。大多数误会，是两个诚实的人各自补全了对方的空白。'},
+ m:{
+  clue:`<div class="c-tag">⛰️ 只有你能看到 · 店主的版本</div>
+   <div class="story">你是茶馆店主。打烊盘账，发现账上少了 100 元。今天中午只来过两位客人：穿蓝衣的姑娘付了现金，你亲手收的；穿灰衣的先生说要扫码，但你<b>始终没听到收款提示音</b>。当时你正好接了个长电话，没顾上看他。越想越觉得是灰衣人白喝了茶。</div>`,
+  q:'和海对完口供再回答——那 100 元现在在哪里？',
+  ans:[enc('茶叶罐'),enc('茶叶罐旁'),enc('茶叶罐旁边'),enc('在茶叶罐旁边'),enc('柜台的茶叶罐旁'),enc('茶罐')],
+  wrongHint:'让海讲讲 Ta 那边发生了什么，注意细节。答案是一个具体的位置。'
+ },
+ s:{
+  clue:`<div class="c-tag">🌊 只有你能看到 · 顾客的版本</div>
+   <div class="story">你是那位灰衣顾客。中午在茶馆喝完茶准备扫码付款，手机偏偏没电关机了。你身上正好有张 100 元现金，就把它<b>放在了柜台的茶叶罐旁边</b>。想跟店主说一声，可他一直在接电话，你赶时间，想着钱放在那么显眼的地方他总会看到，就先走了。</div>`,
+  q:'和山对完口供再回答——那 100 元现在在哪里？',
+  ans:[enc('茶叶罐'),enc('茶叶罐旁'),enc('茶叶罐旁边'),enc('在茶叶罐旁边'),enc('柜台的茶叶罐旁'),enc('茶罐')],
+  wrongHint:'你知道钱在哪，但要确认山也搞明白了——两个人都要输入这个位置。'
+ }
+},
+{
+ id:'map', title:'星图', sub:'海知道坑 · 山来选路',
+ card:{nm:'星图',quote:'我知道路，你知道坑。单独走，每一步都是赌博；说出来，才能拼成一张完整的地图。'},
+ m:{
+  clue:`<div class="c-tag">⛰️ 只有你能看到 · 三条路线</div>
+   要穿过雾谷，从 A1 走到 E5。你的地图上画着三条路线，<b>但看不到陷阱</b>。海的地图上标着陷阱的位置。把每条路线经过的格子报给海，让 Ta 排查：
+   <div class="visual">${mapSVG('routes')}</div>
+   <div style="font-size:13px;color:var(--ink-faint);margin-top:6px">
+   红线：A1→B1→C1→C2→C3→D3→E3→E4→E5<br>
+   蓝线：A1→A2→B2→B3→B4→C4→D4→D5→E5<br>
+   绿线：A1→A2→A3→B3→C3→C4→C5→D5→E5</div>`,
+  q:'哪条路线安全？（红/蓝/绿）', ans:[enc('绿'),enc('绿色'),enc('绿线'),enc('green')],
+  wrongHint:'逐条核对：把路线经过的每个格子念给海听。',
+  passAfter:'星图'
+ },
+ s:{
+  clue:`<div class="c-tag">🌊 只有你能看到 · 陷阱分布</div>
+   你的地图上没有路线，只有雾谷中陷阱的位置（☠）。山会把候选路线报给你，帮 Ta 排掉踩坑的：
+   <div class="visual">${mapSVG('traps')}</div>`,
+  q:'山选对路后，Ta 的屏幕会出现密语。输入密语：', ans:[enc('星图')],
+  wrongHint:'等山选出安全路线，密语会显示在 Ta 的屏幕上。',
+  needPass:true
+ }
+},
+{
+ id:'poem', title:'回声', sub:'终章 · 半句之诗',
+ card:{nm:'回声',quote:'理解从来不是传输，而是两个人共同建造的第三样东西。它不属于你，也不属于我——它在中间，像回声。'},
+ m:{
+  clue:`<div class="c-tag">⛰️ 只有你能看到 · 四个上半句（顺序正确）</div>
+   <div class="poem-line"><span class="pl-no">一</span>我们各自看见……</div>
+   <div class="poem-line"><span class="pl-no">二</span>对话是仅有的……</div>
+   <div class="poem-line"><span class="pl-no">三</span>你说出的我，和我说出的你……</div>
+   <div class="poem-line"><span class="pl-no">四</span>所有被认真听见的话……</div>
+   <div style="font-size:13.5px;color:var(--ink-faint);margin-top:8px">海手里有四个下半句，但顺序是乱的。一起把诗拼完整。</div>`,
+  q:'整首诗最后两个字是？', ans:[enc('回声')], wrongHint:'第四句的下半句在海那里。'
+ },
+ s:{
+  clue:`<div class="c-tag">🌊 只有你能看到 · 四个下半句（顺序已打乱）</div>
+   <div class="poem-line"><span class="pl-no">甲</span>……桥。</div>
+   <div class="poem-line"><span class="pl-no">乙</span>……都会长成回声。</div>
+   <div class="poem-line"><span class="pl-no">丙</span>……半个世界。</div>
+   <div class="poem-line"><span class="pl-no">丁</span>……在中间相遇。</div>
+   <div style="font-size:13.5px;color:var(--ink-faint);margin-top:8px">山手里有四个上半句，顺序是对的。一起把诗拼完整。</div>`,
+  q:'整首诗最后两个字是？', ans:[enc('回声')], wrongHint:'先和山确认哪个下半句接在第四句后面。'
+ }
+}
+];
+
+/* ============ SVG builders ============ */
+function lighthouse(tri, dot, sqPos){
+  /* tri: 'up'|'down', dot: bool, sqPos: 'tr'|'tl' */
+  const triPath = tri==='down' ? 'M50,38 L74,38 L62,62 Z' : 'M50,62 L74,62 L62,38 Z';
+  const sq = sqPos==='tr' ? '<rect x="86" y="10" width="16" height="16" rx="3" fill="#dcc385"/>'
+                          : '<rect x="22" y="10" width="16" height="16" rx="3" fill="#dcc385"/>';
+  return `<circle cx="62" cy="50" r="34" fill="none" stroke="#6fb7d9" stroke-width="3"/>
+    <path d="${triPath}" fill="none" stroke="#8fb98a" stroke-width="3" stroke-linejoin="round"/>
+    ${dot?'<circle cx="62" cy="50" r="4" fill="#dcc385"/>':''}${sq}`;
+}
+function shapeSVG(mode){
+  if(mode==='target'){
+    return `<svg viewBox="0 0 124 100" width="190">${lighthouse('down',true,'tr')}</svg>`;
+  }
+  const opts=[ lighthouse('up',true,'tr'), lighthouse('down',false,'tr'), lighthouse('down',true,'tr'), lighthouse('down',true,'tl') ];
+  return `<svg viewBox="0 0 560 150" width="100%">`+opts.map((o,i)=>
+    `<g transform="translate(${i*140+8},20)">${o}<text x="62" y="124" text-anchor="middle" font-size="17" fill="#9db4b0">${i+1}</text></g>`
+  ).join('')+`</svg>`;
+}
+function mapSVG(mode){
+  const cell=52, ox=34, oy=26;
+  let g=`<svg viewBox="0 0 330 320" width="86%">`;
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++)
+    g+=`<rect x="${ox+c*cell}" y="${oy+r*cell}" width="${cell}" height="${cell}" fill="#10222a" stroke="#2a4a54"/>`;
+  for(let c=0;c<5;c++) g+=`<text x="${ox+c*cell+cell/2}" y="${oy-8}" text-anchor="middle" font-size="13" fill="#5f7a76">${'ABCDE'[c]}</text>`;
+  for(let r=0;r<5;r++) g+=`<text x="${ox-12}" y="${oy+r*cell+cell/2+5}" text-anchor="middle" font-size="13" fill="#5f7a76">${r+1}</text>`;
+  const P=(c,r)=>[ox+'ABCDE'.indexOf(c)*cell+cell/2, oy+(r-1)*cell+cell/2];
+  const route=(cells,color)=>{
+    const pts=cells.map(x=>P(x[0],+x[1]));
+    return `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round" opacity=".85"/>`;
+  };
+  if(mode==='routes'){
+    g+=route(['A1','B1','C1','C2','C3','D3','E3','E4','E5'],'#d97a6c');
+    g+=route(['A1','A2','B2','B3','B4','C4','D4','D5','E5'],'#6fb7d9');
+    g+=route(['A1','A2','A3','B3','C3','C4','C5','D5','E5'],'#8fb98a');
+  }else{
+    for(const t of ['C2','B4','E3','D2']){
+      const [x,y]=P(t[0],+t[1]);
+      g+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="22">☠️</text>`;
+    }
+  }
+  const [sx,sy]=P('A',1),[ex,ey]=P('E',5);
+  g+=`<text x="${sx}" y="${sy+6}" text-anchor="middle" font-size="15" fill="#dcc385" font-weight="bold">起</text>`;
+  g+=`<text x="${ex}" y="${ey+6}" text-anchor="middle" font-size="15" fill="#dcc385" font-weight="bold">终</text>`;
+  return g+`</svg>`;
+}
+
+/* ============ screens ============ */
+function renderRoleSelect(){
+  app.innerHTML=`
+   <div class="rs-head"><div class="logo serif">回声</div>
+   <div class="sub">一个需要两个人才能玩的解谜游戏</div></div>
+   <div class="rs-poem serif">我们各自看见半个世界，<br>对话是仅有的桥。</div>
+   <div class="howto">
+     <b>玩法：</b>
+     <li>找一位朋友，两台手机打开同一个链接</li>
+     <li>一人当 <b style="color:var(--m)">山</b>，一人当 <b style="color:var(--s)">海</b>，看到的线索完全不同</li>
+     <li>用微信、电话或面对面<b>把你看到的说出来</b>——但别偷看对方屏幕</li>
+   </div>
+   <div class="roles">
+     <div class="role m" data-r="m"><div class="r-emo">⛰️</div><div class="r-nm serif">山</div><div class="r-d">沉稳 · 持有密码与路线</div></div>
+     <div class="role s" data-r="s"><div class="r-emo">🌊</div><div class="r-nm serif">海</div><div class="r-d">辽阔 · 持有现场与暗礁</div></div>
+   </div>
+   <button class="btn ghost" id="invite">📋 复制邀请，发给你的另一半线索</button>
+   <div class="foot">回声 · 说出来，才能解开</div>`;
+  app.querySelectorAll('.role').forEach(el=>{
+    el.onclick=()=>{ S.role=el.dataset.r; save(); renderHome(); };
+  });
+  $('#invite').onclick=()=>{
+    const t=`🌊《回声》双人解谜\n我们看到的世界不一样：我当一半，你当另一半。\n打开链接选角色，别偷看我的屏幕——把你看到的说给我听。\n${URL_SELF}`;
+    navigator.clipboard.writeText(t).then(()=>toast('邀请已复制 🎉')).catch(()=>prompt('长按复制：',t));
+  };
+  window.scrollTo(0,0);
+}
+
+function renderHome(){
+  const r=S.role, R=ROLE[r];
+  const done=S.done[r];
+  let chips='';
+  LEVELS.forEach((lv,i)=>{
+    const d=done.includes(lv.id);
+    const unlocked = i===0 || done.includes(LEVELS[i-1].id);
+    chips+=`<div class="lv-chip ${d?'done':''} ${unlocked?'':'locked'}" data-i="${i}">
+      <div class="no">${d?'✓':i+1}</div>
+      <div class="t"><div class="name">${d?lv.title:'第 '+'一二三四五'[i]+' 关'}</div><div class="d">${lv.sub}</div></div>
+      <div style="color:var(--ink-faint)">${d?'🃏':unlocked?'›':'🔒'}</div></div>`;
+  });
+  app.innerHTML=`
+   <div class="top-nav"><div class="back" id="sw">⇄ 换角色</div>
+     <span class="rolebadge ${r}">${R.emo} 你是 · ${R.nm}</span></div>
+   <div class="center" style="margin:8px 0 4px"><span class="serif" style="font-size:30px;letter-spacing:6px;color:var(--gold)">回声</span></div>
+   <div class="center" style="font-size:13px;color:var(--ink-faint);margin-bottom:10px">确认你的搭档已选择「${R.other}」，开始吧</div>
+   <div class="lv-list">${chips}</div>
+   ${done.length>=LEVELS.length?'<button class="btn" id="toFinal">🃏 查看全部回声卡</button>':''}
+   <button class="btn ghost" id="invite">📋 复制邀请链接</button>
+   <div class="foot">回声 · 说出来，才能解开</div>`;
+  $('#sw').onclick=()=>{ renderRoleSelect(); };
+  app.querySelectorAll('.lv-chip:not(.locked)').forEach(el=>el.onclick=()=>renderLevel(+el.dataset.i));
+  const tf=$('#toFinal'); if(tf) tf.onclick=renderFinal;
+  $('#invite').onclick=()=>{
+    const t=`🌊《回声》双人解谜\n我当「${R.nm}」，你来当「${R.other}」。\n我们看到的线索完全不同，打开链接，把你看到的说给我听：\n${URL_SELF}`;
+    navigator.clipboard.writeText(t).then(()=>toast('邀请已复制 🎉')).catch(()=>prompt('长按复制：',t));
+  };
+  window.scrollTo(0,0);
+}
+
+function renderLevel(i){
+  const lv=LEVELS[i], r=S.role, side=lv[r], R=ROLE[r];
+  const dots=LEVELS.map((l,j)=>`<i class="${S.done[r].includes(l.id)?'on':''} ${j===i?'cur':''}"></i>`).join('');
+  app.innerHTML=`
+   <div class="top-nav"><div class="back" id="back">‹ 返回</div><span class="rolebadge ${r}">${R.emo} ${R.nm}</span></div>
+   <div class="dots">${dots}</div>
+   <div class="lv-tag">第 ${'一二三四五'[i]} 关 · 共五关</div>
+   <div class="lv-title serif">${S.done[r].includes(lv.id)?lv.title:'？？'}</div>
+   <div class="lv-sub">${lv.sub}</div>
+   <div class="warn">🤫 别给对方看屏幕——用<b>说</b>的。这是规则，也是游戏本身。</div>
+   <div class="cluebox ${r}">${side.clue}</div>
+   <div class="q">${side.q}</div>
+   <div class="ans-row"><input id="ans" type="text" autocomplete="off" placeholder="输入答案"><button id="go">确认</button></div>
+   <div class="wrong-hint" id="wh"></div>
+   <div id="succ"></div>`;
+  $('#back').onclick=renderHome;
+  const tryAns=()=>{
+    const v=$('#ans').value;
+    if(!v.trim()) return;
+    if(hit(v, side.ans)){ success(i); }
+    else{
+      const row=$('#ans').parentElement;
+      row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+      $('#wh').textContent='✗ 不对。'+side.wrongHint;
+    }
+  };
+  $('#go').onclick=tryAns;
+  $('#ans').addEventListener('keydown',e=>{ if(e.key==='Enter') tryAns(); });
+  window.scrollTo(0,0);
+}
+
+function success(i){
+  const lv=LEVELS[i], r=S.role, side=lv[r];
+  if(!S.done[r].includes(lv.id)){ S.done[r].push(lv.id); save(); }
+  $('#wh').textContent='';
+  $('#ans').disabled=true; $('#go').disabled=true;
+  const passWord = side.pass || side.passAfter;
+  const last = i===LEVELS.length-1;
+  $('#succ').innerHTML=`<div class="succ">
+   <div class="succ-head">✓ 解开了</div>
+   ${passWord?`<div class="passcode"><div class="p-lab">📣 把这个密语告诉「${ROLE[r].other}」，Ta 才能过关</div><div class="p-word serif">${passWord}</div></div>`:''}
+   <div class="echo-card"><div class="e-tag">回声卡 · 0${i+1}</div><div class="e-nm serif">${lv.card.nm}</div><div class="e-q serif">${lv.card.quote}</div></div>
+   <button class="btn" id="nx">${last?'🃏 看看你们收集的回声':'下一关 ›'}</button></div>`;
+  $('#nx').onclick=()=>{ last?renderFinal():renderLevel(i+1) };
+  $('#succ').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderFinal(){
+  const r=S.role, R=ROLE[r];
+  const cards=LEVELS.map((lv,i)=>`
+   <div class="echo-card"><div class="e-tag">回声卡 · 0${i+1}</div><div class="e-nm serif">${lv.card.nm}</div><div class="e-q serif">${lv.card.quote}</div></div>`).join('');
+  app.innerHTML=`
+   <div class="final-head"><div class="emo">🌄</div><h2 class="serif">五声回响，全部听见</h2>
+   <div class="d">${R.emo} 你作为「${R.nm}」走完了全程</div></div>
+   <div class="gallery">${cards}</div>
+   <div class="echo-card" style="border-style:dashed"><div class="e-q serif">我们各自看见半个世界，<br>对话是仅有的桥。<br>你说出的我，和我说出的你，<br>所有被认真听见的话，都会长成回声。</div></div>
+   <button class="btn" id="share">📋 复制战绩，再去邀请下一个人</button>
+   <button class="btn ghost" id="replay">⇄ 和同一个人换角色，再走一遍</button>
+   <button class="btn ghost" id="home">返回目录</button>
+   <div class="foot">回声 · 说出来，才能解开</div>`;
+  $('#share').onclick=()=>{
+    const t=`🌄《回声》双人解谜 · 通关\n我和搭档用语言拼出了五张回声卡。\n你也找个人试试——你们看到的世界不一样：\n${URL_SELF}`;
+    navigator.clipboard.writeText(t).then(()=>toast('已复制 🎉')).catch(()=>prompt('长按复制：',t));
+  };
+  $('#replay').onclick=()=>{ S.role = r==='m'?'s':'m'; save(); renderHome(); };
+  $('#home').onclick=renderHome;
+  window.scrollTo(0,0);
+}
+
+/* boot */
+if(S.role) renderHome(); else renderRoleSelect();
+</script>
+</body>
+</html>
